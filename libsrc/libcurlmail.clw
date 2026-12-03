@@ -1,5 +1,5 @@
-!** libcurl for Clarion v1.72.1
-!** 02.11.2026
+!** libcurl for Clarion v1.72.2
+!** 03.12.2026
 !** mikeduglas@yandex.ru
 !** mikeduglas66@gmail.com
 
@@ -487,12 +487,19 @@ startAngleBrPos                 LONG, AUTO
 
 !http://ncona.com/2011/06/using-utf-8-characters-on-an-e-mail-subject/
 EncodeHeaderPart              PROCEDURE(STRING pText)
+sPrefix                         STRING('=?UTF-8?B?')
+sSuffix                         STRING('?=')
   CODE
-  RETURN '=?utf-8?B?'& Base64::Encode(ConvertToCodePage(CLIP(pText))) &'?='
+  !- encode if needed
+  IF UPPER(SUB(pText, 1, SIZE(sPrefix))) <> sPrefix
+    RETURN sPrefix & Base64::Encode(ConvertToCodePage(CLIP(pText))) & sSuffix
+  ELSE
+    RETURN pText  !- already utf8 encoded
+  END
   
 EncodeFileName                PROCEDURE(STRING pFileName)
   CODE
-  RETURN '=?utf-8?B?'& Base64::Encode(ConvertToCodePage(GetShortFileName(pFileName))) &'?='
+  RETURN EncodeHeaderPart(GetShortFileName(pFileName))
 
 Base64::EncodeBlock           PROCEDURE(STRING in, *STRING out, LONG len)
   CODE
@@ -742,7 +749,7 @@ TCurlMailClass.AddAttachment  PROCEDURE(STRING pFilename, <STRING pContentType>,
 
   !- forced encoding
   SELF.attachments.shortname = EncodeFileName(SELF.attachments.shortname)
-
+  
   ADD(SELF.attachments)
 
 TCurlMailClass.AddEmbeddedImage   PROCEDURE(STRING pFilename, STRING pCid, <STRING pName>)
